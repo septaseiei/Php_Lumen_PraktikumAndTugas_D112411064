@@ -13,9 +13,10 @@ return new class extends Migration
     {
         Schema::create('products', function (Blueprint $table) {
             $table->bigIncrements('id');
-            $table->string('title', 100);
+            $table->unsignedBigInteger('user_id'); // Relasi ke user yang login
+            $table->string('name');
+            $table->text('description');
             $table->decimal('price', 10, 2);
-            $table->integer('stock');
             $table->timestamps();
         });
     }
