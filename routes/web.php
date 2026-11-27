@@ -48,3 +48,9 @@ $router->group(['middleware' => ['auth']], function () use ($router) {
     $router->put('/products/{id}', 'ProductController@update');
     $router->delete('/products/{id}', 'ProductController@destroy');
 });
+
+$router->group(['prefix' => 'public'], function () use ($router) {
+    $router->get('posts', 'Public\PostsController@index');
+    $router->get('post/{postID}', 'Public\PostsController@show');
+    $router->post('posts', 'Public\PostsController@create');
+});
