@@ -49,8 +49,15 @@ $router->group(['middleware' => ['auth']], function () use ($router) {
     $router->delete('/products/{id}', 'ProductController@destroy');
 });
 
-$router->group(['prefix' => 'public'], function () use ($router) {
-    $router->get('posts', 'Public\PostsController@index');
-    $router->get('post/{postID}', 'Public\PostsController@show');
-    $router->post('posts', 'Public\PostsController@create');
-});
+
+// public routing
+$router->get('/public/posts', 'PublicController\PostsController@index');
+$router->get('/public/post/{id}', 'PublicController\PostsController@show');
+
+// tantangan comment
+$router->get('/public/post/{postId}/comments', 'PublicController\CommentsController@indexByPost');
+$router->post('/public/post/{postId}/comments', 'PublicController\CommentsController@store');
+
+// tantangan profile
+$router->get('/public/user/{userId}/profile', 'PublicController\ProfilesController@show');
+$router->post('/public/user/{userId}/profile', 'PublicController\ProfilesController@upsert');
