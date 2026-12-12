@@ -6,7 +6,7 @@ use Illuminate\Database\Eloquent\Model;
 
 class Post extends Model
 {
-    protected $fillable = array('title', 'status', 'content', 'user_id');
+    protected $fillable = array('title', 'status', 'content', 'user_id', 'image');
 
     public $timestamps = true;
 

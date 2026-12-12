@@ -6,21 +6,20 @@ use Illuminate\Support\Facades\Schema;
 
 return new class extends Migration
 {
-    public function up()
+    public function up(): void
     {
         Schema::create('profiles', function (Blueprint $table) {
             $table->id();
-            $table->unsignedBigInteger('user_id')->unique();
-            $table->text('bio')->nullable();
-            $table->string('phone')->nullable();
-            $table->string('address')->nullable();
+            $table->integer('user_id')->index('user_id_foreign');
+            $table->string('first_name');
+            $table->string('last_name');
+            $table->text('summary');
+            $table->string('image')->nullable();
             $table->timestamps();
-
-            $table->foreign('user_id')->references('id')->on('users')->onDelete('cascade');
         });
     }
 
-    public function down()
+    public function down(): void
     {
         Schema::dropIfExists('profiles');
     }

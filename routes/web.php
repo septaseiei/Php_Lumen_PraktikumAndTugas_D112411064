@@ -39,6 +39,8 @@ $router->group(['middleware' => 'auth'], function ($router) {
     $router->get('/post/{id}', 'PostsController@show');
     $router->put('/post/{id}', 'PostsController@update');
     $router->delete('/post/{id}', 'PostsController@destroy');
+
+    $router->post('/profiles', 'ProfilesController@store');
 });
 
 $router->group(['middleware' => ['auth']], function () use ($router) {
@@ -61,3 +63,9 @@ $router->post('/public/post/{postId}/comments', 'PublicController\CommentsContro
 // tantangan profile
 $router->get('/public/user/{userId}/profile', 'PublicController\ProfilesController@show');
 $router->post('/public/user/{userId}/profile', 'PublicController\ProfilesController@upsert');
+
+// profile routing
+$router->get('/profile/{userId}', 'ProfilesController@show');
+$router->get('/profile/image/{imageName}', 'ProfilesController@image');
+
+$router->get('/post/image/{imageName}', 'PostsController@image');

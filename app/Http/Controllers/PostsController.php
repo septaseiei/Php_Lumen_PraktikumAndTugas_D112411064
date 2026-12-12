@@ -24,7 +24,7 @@ class PostsController extends Controller
             // kalau admin, akan query semua posts record
             $posts = Post::OrderBy("id", "DESC")->paginate(2)->toArray();
         } else {
-            // kalau bukan admin, hanya akan query post sesuai dengan user id yang login s
+            // kalau bukan admin, hanya akan query post sesuai dengan user id yang login
             $posts = Post::Where(['user_id' => Auth::user()->id])->OrderBy("id", "DESC")->paginate(2)->toArray();
         }
 
@@ -51,11 +51,12 @@ class PostsController extends Controller
             ], 403);
         }
 
-        $input = $request->all();
+        $input = $request->except('image');
         $validationRules = [
-            'title' => 'required|min:5',
+            'title'   => 'required|min:5',
             'content' => 'required|min:10',
-            'status' => 'required|in:draft,published',
+            'status'  => 'required|in:draft,published',
+            'image'   => 'nullable|image|mimes:jpeg,png,jpg,gif|max:2048',
         ];
 
         // Jika admin mengirim user_id valid, pakai itu; jika editor, paksa pakai ID user yang login
@@ -65,10 +66,21 @@ class PostsController extends Controller
             $input['user_id'] = Auth::user()->id;
         }
 
-        $validator = Validator::make($input, $validationRules);
+        $validator = Validator::make($request->all(), $validationRules);
 
         if ($validator->fails()) {
             return response()->json($validator->errors(), 400);
+        }
+
+        // Proses upload file gambar jika ada
+        if ($request->hasFile('image')) {
+            $file = $request->file('image');
+            $nameOnly = pathinfo($file->getClientOriginalName(), PATHINFO_FILENAME);
+            $cleanName = str_replace(' ', '_', $nameOnly);
+
+            $imageName = $input['user_id'] . '_' . time() . '_' . $cleanName;
+            $file->move(storage_path('uploads/image_post'), $imageName);
+            $input['image'] = $imageName;
         }
 
         $post = Post::create($input);
@@ -115,6 +127,7 @@ class PostsController extends Controller
             $xml->addChild('title', htmlspecialchars((string) $post->title, ENT_XML1, 'UTF-8'));
             $xml->addChild('status', htmlspecialchars((string) $post->status, ENT_XML1, 'UTF-8'));
             $xml->addChild('content', htmlspecialchars((string) $post->content, ENT_XML1, 'UTF-8'));
+            $xml->addChild('image', htmlspecialchars((string) ($post->image ?? ''), ENT_XML1, 'UTF-8'));
             $xml->addChild('user_id', htmlspecialchars((string) $post->user_id, ENT_XML1, 'UTF-8'));
             $xml->addChild('created_at', htmlspecialchars((string) $post->created_at, ENT_XML1, 'UTF-8'));
             $xml->addChild('updated_at', htmlspecialchars((string) $post->updated_at, ENT_XML1, 'UTF-8'));
@@ -127,7 +140,7 @@ class PostsController extends Controller
 
     public function update(Request $request, int $id)
     {
-        $input = $request->all();
+        $input = $request->except('image');
 
         // Cek apakah data post berdasarkan ID tersedia
         $post = Post::find($id);
@@ -146,17 +159,36 @@ class PostsController extends Controller
 
         // Validation Rules
         $validationRules = [
-            'title' => 'required|min:5',
+            'title'   => 'required|min:5',
             'content' => 'required|min:10',
-            'status' => 'required|in:draft,published',
+            'status'  => 'required|in:draft,published',
+            'image'   => 'nullable|image|mimes:jpeg,png,jpg,gif|max:2048',
         ];
 
-        $validator = Validator::make($input, $validationRules);
+        $validator = Validator::make($request->all(), $validationRules);
 
         if ($validator->fails()) {
             return response()->json($validator->errors(), 400);
         }
         // Validation End
+
+        // Jika upload gambar baru saat update, hapus gambar lama
+        if ($request->hasFile('image')) {
+            if ($post->image) {
+                $oldImagePath = storage_path('uploads/image_post') . '/' . $post->image;
+                if (file_exists($oldImagePath)) {
+                    unlink($oldImagePath);
+                }
+            }
+
+            $file = $request->file('image');
+            $nameOnly = pathinfo($file->getClientOriginalName(), PATHINFO_FILENAME);
+            $cleanName = str_replace(' ', '_', $nameOnly);
+
+            $imageName = $post->user_id . '_' . time() . '_' . $cleanName;
+            $file->move(storage_path('uploads/image_post'), $imageName);
+            $input['image'] = $imageName;
+        }
 
         $post->fill($input);
         $post->save();
@@ -204,6 +236,14 @@ class PostsController extends Controller
             ], 403);
         }
 
+        // Hapus file gambar dari storage jika post dihapus
+        if ($post->image) {
+            $imagePath = storage_path('uploads/image_post') . '/' . $post->image;
+            if (file_exists($imagePath)) {
+                unlink($imagePath);
+            }
+        }
+
         $post->delete();
         $message = "Post with id $id has been deleted successfully.";
 
@@ -214,5 +254,23 @@ class PostsController extends Controller
         }
 
         return response()->json(['message' => $message], 200);
+    }
+
+    /**
+     * Menampilkan file gambar post (GET /post/image/{imageName})
+     */
+    public function image($imageName)
+    {
+        $decodedName = urldecode($imageName);
+        $imagePath = storage_path('uploads/image_post') . '/' . $decodedName;
+
+        if (file_exists($imagePath)) {
+            $file = file_get_contents($imagePath);
+            $mimeType = mime_content_type($imagePath);
+
+            return response($file, 200)->header('Content-Type', $mimeType);
+        }
+
+        return response()->json(['message' => 'Image not found!'], 404);
     }
 }
